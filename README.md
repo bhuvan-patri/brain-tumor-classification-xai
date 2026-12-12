@@ -48,7 +48,7 @@ The framework focuses on two complementary contributions:
 | **MCC** | 0.9929 | 0.9959 |
 | **mAP** | 0.9999 | 1.0000 |
 | **Primary Contribution** | Conference-accepted research | End-to-end inference and explainability |
-| **Implementation** | [Research Notebook](model_experiments/efficientnet-b0-ao.ipynb) | [Training Notebook](model_experiments/convnext-ao.ipynb) · [Flask Application](app1.py) |
+| **Implementation** | [Research Notebook](model_experiments/efficientnet-b0-aq.ipynb) | [Training Notebook](model_experiments/convnext-aq.ipynb) · [Flask Application](app1.py) |
 
 > The accepted conference paper specifically covers the EfficientNet-B0 + AO research. The ConvNeXt model, Explainable AI integration and Flask application are separate extensions of the broader project.
 
