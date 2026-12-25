@@ -226,6 +226,12 @@ transform = transforms.Compose([
 
 model = None
 train_features_tensor = None
+MODEL_PATH = os.path.join("model", "final_convnext_aq.pth")
+
+
+class CheckpointUnavailable(RuntimeError):
+    """The trained weights could not be retrieved or loaded."""
+
 
 def get_model():
     global model
@@ -244,6 +250,16 @@ def _load_model():
         model = None
         return
 
+    if not os.path.isfile(MODEL_PATH):
+        file_id = "1NXQFVXNcGgVn28ZTBWIGq0Rt9r0Ov1-l"
+        url = f"https://drive.google.com/uc?id={file_id}"
+        try:
+            os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
+            if not gdown.download(url, MODEL_PATH, quiet=False):
+                raise OSError("No checkpoint was downloaded")
+        except Exception as exc:
+            raise CheckpointUnavailable("The checkpoint download failed.") from exc
+
     base = convnext_tiny(weights=None)
 
     clf = base.classifier[2]
@@ -258,26 +274,11 @@ def _load_model():
         torch.nn.Linear(in_features, num_classes)
     )
 
-    path = os.path.join("model", "final_convnext_aq.pth")
-    if not os.path.exists(path):
-        print("[INFO] Model not found locally. Downloading from Google Drive...")
-        os.makedirs("model", exist_ok=True)
-        file_id = "1NXQFVXNcGgVn28ZTBWIGq0Rt9r0Ov1-l"
-        url = f"https://drive.google.com/uc?id={file_id}"
-        try:
-            gdown.download(url, path, quiet=False)
-            print("[INFO] Model downloaded successfully.")
-        except Exception as e:
-            print("[ERROR] Model download failed:", e)
-            raise RuntimeError("Model could not be downloaded. Check internet connection.")
-    else:
-        print("[INFO] Model already exists. Skipping download.")
     try:
-        state = torch.load(path, map_location="cpu")
+        state = torch.load(MODEL_PATH, map_location="cpu", weights_only=True)
         base.load_state_dict(state)
-    except Exception as e:
-        print("[ERROR] Model loading failed:", e)
-        raise RuntimeError("Failed to load model weights.")
+    except Exception as exc:
+        raise CheckpointUnavailable("The checkpoint could not be loaded.") from exc
     base = base.to(device)
     base.eval()
     base.float()
@@ -401,6 +402,18 @@ def dashboard():
         if request.method == "POST":
             file = request.files.get("file")
             if file and file.filename:
+                # Check the model before writing any uploaded image to disk.
+                if not SAFE_MODE:
+                    try:
+                        model = get_model()
+                    except CheckpointUnavailable as exc:
+                        app.logger.warning("%s %s", exc, exc.__cause__)
+                        flash(
+                            f"{exc} Place the trained ConvNeXt weights at {MODEL_PATH} "
+                            "and try again. You can still view the saved reports.",
+                            "danger",
+                        )
+                        return redirect(url_for("dashboard"))
                 filename = secure_filename(file.filename)
                 path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
                 file.save(path)
@@ -425,7 +438,6 @@ def dashboard():
                     top_conf_frac = 1.0
                     similarity_score = 1.0
                 else:
-                    model = get_model()
                     import gc
                     gc.collect()
                     results = explainers.generate_explainability(
