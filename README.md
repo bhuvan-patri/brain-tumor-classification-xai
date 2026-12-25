@@ -14,18 +14,19 @@
 
 **EfficientNet-B0 + Aquila Optimizer · ConvNeXt-Tiny + Aquila Optimizer**
 
-[Research & Publication](#research--publication) • [Results](#experimental-results) • [Explainable AI](#explainable-ai) • [Web Application](#web-application) • [Getting Started](#getting-started)
+[Getting started](#getting-started) • [Example output](#example-output) • [Research and publication](#research-and-publication) • [Results](#experimental-results) • [Explainable AI](#explainable-ai) • [Web application](#web-application)
 
 </div>
 
 ---
 
+**Check the saved predictions** with [`python verify_results.py`](verify_results.py) using only Python. The [Flask dashboard](#getting-started) can also display the reports without model weights. Analyzing a new image requires a trained ConvNeXt checkpoint.
+
 > 🎓 **Research Milestone**
 >
 > The collaborative research paper **"Optimization-Driven Multi-Class Brain Tumor Classification Using EfficientNet-B0 and Aquila Optimizer"** has been accepted for **Oral Presentation and Publication in Springer's Lecture Notes in Networks and Systems (LNNS)** at the **International Conference ICT4SD 2026, Goa, India**.
 
-**Primary Research & Implementation:** Bhuvankumar A. Patri  
-**Conference Paper:** Collaborative research (all co-authors listed in the publication section).
+Bhuvankumar A. Patri led the research and implementation. The [publication section](#research-and-publication) lists all co-authors of the conference paper.
 
 ---
 
@@ -35,7 +36,7 @@ Brain tumor classification from MRI involves more than predicting a class label.
 
 This project combines deep learning with the **Aquila Optimizer (AO)**, a metaheuristic optimization algorithm used to tune training hyperparameters.
 
-The framework focuses on two complementary contributions:
+The project has two parts.
 
 - **Academic Research:** Aquila-optimized EfficientNet-B0, forming the foundation of the accepted ICT4SD 2026 conference paper.
 - **Practical Implementation:** Aquila-optimized ConvNeXt-Tiny, integrated into an end-to-end Flask web application with Explainable AI (XAI).
@@ -68,7 +69,7 @@ The framework focuses on two complementary contributions:
 
 ---
 
-## Research & Publication
+## Research and Publication
 
 ### 🎓 EfficientNet-B0 + Aquila Optimizer
 
@@ -97,7 +98,7 @@ The model achieved **99.47% test accuracy**, an MCC of **0.9929** and an mAP of 
 - Charan Arya K.
 - Vidyadevi G. Biradar
 
-**Research Implementation:** [`efficientnet-b0-ao.ipynb`](model_experiments/efficientnet-b0-ao.ipynb)
+[Open the EfficientNet-B0 research notebook](model_experiments/efficientnet-b0-aq.ipynb)
 
 ---
 
@@ -180,12 +181,12 @@ A consistent preprocessing approach was used across the two architectures.
 
 ### 2. Data Splitting
 
-The stratified single-split approach uses:
+The notebooks split the 5,712 images in the training directory into two groups.
 
 - **80% Training**
 - **20% Validation**
-- Stratification using `train_test_split` to preserve class balance.
-- Designated test set for final evaluation.
+
+The split uses `train_test_split` with stratification to preserve class balance. The 1,311 test images stay separate for final evaluation.
 
 The respective notebooks contain the exact model-specific experimental settings.
 
@@ -203,7 +204,7 @@ A modern convolutional neural network initialized with ImageNet-pretrained weigh
 
 Used as the inference architecture for the Flask application and Explainable AI pipeline.
 
-For both architectures:
+Both architectures use the following settings.
 
 - Classification heads adapted for four output classes.
 - Dropout regularization incorporated into training.
@@ -216,8 +217,8 @@ For both architectures:
 | Loss Function | `CrossEntropyLoss` |
 | Training Optimizer | `AdamW` |
 | Learning Rate Scheduler | `CosineAnnealingLR` |
-| Mixed Precision Training | `torch.cuda.amp` |
-| Batch Size | Approximately 26–32 (configuration-dependent) |
+| Mixed Precision Training | `torch.amp` with CUDA |
+| Batch Size | 16 for EfficientNet-B0 and 26 for ConvNeXt-Tiny |
 | Training Duration | Up to 20 epochs |
 | Regularization | Dropout |
 | Early Stopping | Enabled |
@@ -234,15 +235,15 @@ In this framework, AO is used for hyperparameter search, while AdamW performs gr
 - Dropout Probability
 - Batch Size
 
-#### Reported ConvNeXt + AO Configuration
+#### Optimized settings from the saved notebook runs
 
-| Hyperparameter | Optimized Value |
-|:--|:--|
-| Learning Rate | ~`1.33e-4` |
-| Dropout Probability | ~`0.27` |
-| Batch Size | ~`26` |
+| Hyperparameter | [EfficientNet-B0](model_experiments/efficientnet-b0-aq.ipynb) | [ConvNeXt-Tiny](model_experiments/convnext-aq.ipynb) |
+|:--|--:|--:|
+| Learning rate | `3.4253e-4` | `1.3320e-4` |
+| Dropout probability | 0.1852 | 0.2694 |
+| Batch size | 16 | 26 |
 
-The respective research notebooks contain the model-specific optimization and training implementations.
+Learning rates and dropout probabilities are rounded. Each notebook prints its full settings under `FINAL OUTPUT`.
 
 ### 6. Evaluation Metrics
 
@@ -260,12 +261,26 @@ The respective research notebooks contain the model-specific optimization and tr
 
 ## Experimental Results
 
-**Test Set: 1,311 MRI Images**
+**Test set of 1,311 MRI images**
 
 | Model | Optimization | Accuracy | MCC | mAP | Misclassifications |
 |:--|:--|--:|--:|--:|--:|
 | EfficientNet-B0 | Aquila | **99.47%** | 0.9929 | 0.9999 | 7 |
 | ConvNeXt-Tiny | Aquila | **99.69%** | **0.9959** | **1.0000** | **4** |
+
+### Example output
+
+The [saved ConvNeXt predictions](results_test.csv) include both correct and incorrect classifications. For example, the model assigned 96.59% confidence to the wrong class for `Te-gl_0259.jpg`.
+
+| Test image | Dataset label | Predicted label | Model confidence |
+|:--|:--|:--|--:|
+| `Te-glTr_0003.jpg` | Glioma | Glioma | 99.97% |
+| `Te-gl_0259.jpg` | Glioma | Meningioma | 96.59% |
+| `Te-no_0104.jpg` | No Tumor | Glioma | 73.10% |
+
+![ConvNeXt test confusion matrix. Four errors include one glioma predicted as meningioma, one no-tumor image predicted as glioma and two pituitary cases predicted as meningioma.](static/confusion_matrix_test.png)
+
+Rows show dataset labels and columns show predictions. The four diagonal cells add up to 1,307 correct predictions.
 
 ### Performance Highlights
 
@@ -345,7 +360,7 @@ The generated visualizations explain model behavior and do not establish clinica
 
 The Flask application translates the trained deep learning model into an interactive research prototype for MRI classification.
 
-Rather than limiting the project to experimental notebooks, the application allows users to upload MRI images, obtain classification results, inspect Explainable AI visualizations and generate PDF reports.
+With the trained checkpoint installed, users can upload a research image, inspect the predicted class and explanation maps, and generate a PDF report.
 
 ### Application Features
 
@@ -353,7 +368,7 @@ Rather than limiting the project to experimental notebooks, the application allo
 |:--|:--|
 | **User Authentication** | Login-based access to the application |
 | **MRI Upload** | Upload MRI images through the web interface |
-| **Real-Time Prediction** | Four-class MRI classification |
+| **Prediction** | Four-class MRI classification |
 | **Explainable AI** | Grad-CAM++, LIME and SHAP visualizations |
 | **Results Dashboard** | Presentation of model-generated predictions |
 | **Clinical-Style Feedback** | Structured presentation of classification results |
@@ -373,9 +388,7 @@ flowchart LR
     G --> H[PDF Report]
 ```
 
-**Application Entry Point:** [`app1.py`](app1.py)
-
-**Model Checkpoint:** `model/final_convnext_ao.pth`
+The Flask entry point [`app1.py`](app1.py) looks for `model/final_convnext_aq.pth` on the first image upload.
 
 The application uses the trained ConvNeXt model for inference. EfficientNet-B0 is maintained as the separate academic research implementation.
 
@@ -395,139 +408,105 @@ The application uses the trained ConvNeXt model for inference. EfficientNet-B0 i
 | Frontend | HTML, CSS, JavaScript |
 | Experimentation | Jupyter Notebook |
 | Evaluation | Scikit-learn |
-| Hardware Acceleration | CUDA |
+| Compute | CPU for the Flask app, optional CUDA for notebook training |
 
 ---
 
-## 📁 Repository Structure
+## Repository contents
 
-```text
-brain-tumor-classification-xai/
-│
-├── model_experiments/
-│   ├── efficientnet-b0-ao.ipynb
-│   └── convnext-ao.ipynb
-│
-├── static/
-├── templates/
-├── utils/
-│
-├── app1.py
-├── evaluate_dataset.py
-├── generate_train_features.py
-├── results_train.csv
-├── results_test.csv
-│
-├── requirements.txt
-├── runtime.txt
-├── Procfile
-├── .gitignore
-├── LICENSE
-└── README.md
-```
-
-### Repository Components
-
-| File / Directory | Description |
+| File or directory | Purpose |
 |:--|:--|
-| `efficientnet-b0-ao.ipynb` | Conference research implementation |
-| `convnext-ao.ipynb` | ConvNeXt training and optimization |
-| `static/` | Web application assets |
-| `templates/` | Web application interface |
-| `utils/` | Supporting application utilities |
-| `app1.py` | Flask application entry point |
-| `evaluate_dataset.py` | Dataset and model evaluation |
-| `generate_train_features.py` | Training feature generation |
-| `results_train.csv` | Stored training-related results |
-| `results_test.csv` | Stored test-related results |
-| `requirements.txt` | Python dependencies |
-| `runtime.txt` | Python runtime configuration |
-| `Procfile` | Application deployment configuration |
-
-The trained ConvNeXt checkpoint is loaded or downloaded at runtime. Application-generated files, including local user databases, are not intended to be committed to the public repository.
+| [`efficientnet-b0-aq.ipynb`](model_experiments/efficientnet-b0-aq.ipynb) | EfficientNet-B0 research reported in the conference paper |
+| [`convnext-aq.ipynb`](model_experiments/convnext-aq.ipynb) | ConvNeXt training, evaluation and checkpoint export |
+| [`app1.py`](app1.py) | Local Flask dashboard and PDF reports |
+| [`utils/explainers1.py`](utils/explainers1.py) | Grad-CAM++, LIME and SHAP implementations |
+| [`templates/`](templates/) and [`static/`](static/) | Dashboard pages, styles and confusion matrices |
+| [`results_train.csv`](results_train.csv) and [`results_test.csv`](results_test.csv) | Saved ConvNeXt predictions for the two dataset splits |
+| [`verify_results.py`](verify_results.py) | Recalculate test accuracy from the saved predictions |
+| [`evaluate_dataset.py`](evaluate_dataset.py) and [`generate_train_features.py`](generate_train_features.py) | Offline evaluation utilities that require local dataset paths and weights |
+| [`requirements.txt`](requirements.txt) | Dependencies for the local CPU application |
 
 ---
 
 ## Getting Started
 
-### Prerequisites
+### 1. Get the source
 
-- Python 3.10
-- pip
-- Git
-- CUDA-enabled PyTorch environment recommended for GPU-accelerated processing.
-
-### 1. Clone the Repository
+Download and extract the source ZIP, or use Git to clone the repository.
 
 ```bash
 git clone https://github.com/bhuvan-patri/brain-tumor-classification-xai.git
-```
-
-### 2. Navigate to the Project
-
-```bash
 cd brain-tumor-classification-xai
 ```
 
-### 3. Install Dependencies
+### 2. Check the saved results
+
+From the project folder, run this command with Python 3.10. It reads `results_test.csv` using only the standard library. No GPU, trained weights or dataset download is required.
 
 ```bash
-pip install -r requirements.txt
+python verify_results.py
 ```
 
-### 4. Run the Flask Application
-
-```bash
-python app1.py
-```
-
-### 5. Open the Application
-
-Visit:
+The included test set gives the following output.
 
 ```text
-http://127.0.0.1:5000
+Correct predictions   1,307 / 1,311
+Test accuracy         99.69%
+Misclassifications    4
+  Glioma -> Meningioma   1
+  No Tumor -> Glioma   1
+  Pituitary -> Meningioma   2
 ```
 
-The application is designed to load or download the trained ConvNeXt checkpoint at runtime.
+This checks the arithmetic behind the [example output](#example-output). It does not run inference or retrain the model.
 
-To reproduce the training experiments, use the corresponding Jupyter notebooks under `model_experiments/` with the original dataset directory structure.
+### 3. Run the local dashboard
+
+Use **Python 3.10** with pip. The pinned PyTorch packages use the CPU. Keep this research prototype on your own computer and use only non-identifying research images.
+
+**Windows PowerShell**
+
+```powershell
+py -3.10 -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m flask --app app1 run --host 127.0.0.1 --port 5000
+```
+
+**Linux**
+
+```bash
+python3.10 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python -m flask --app app1 run --host 127.0.0.1 --port 5000
+```
+
+Open [the local dashboard](http://127.0.0.1:5000/), choose **Register**, create a local account and sign in. **Train Report** and **Test Report** show the saved results without loading a model. The [health endpoint](http://127.0.0.1:5000/health) returns `{"ok":true}` when the server is running. It does not check the weights.
+
+To check the installation, stop the server with Ctrl+C and run the [automated tests](tests/test_release.py) from the project folder. These tests use a temporary database and simulate an unavailable checkpoint.
+
+| Platform | Test command |
+|:--|:--|
+| Windows PowerShell | `.\venv\Scripts\python.exe -m unittest discover -s tests -v` |
+| Linux | `venv/bin/python -m unittest discover -s tests -v` |
+
+### 4. Analyze a new image
+
+The source download excludes model weights and MRI images. For inference, create a `model` folder next to `app1.py` and put a trusted ConvNeXt state dictionary at **`model/final_convnext_aq.pth`**. The [ConvNeXt notebook](model_experiments/convnext-aq.ipynb) exports this file.
+
+If the file is missing, the app tries Google Drive on the first upload. If the download fails, the dashboard shows the required path. Place the file there and retry. The [EfficientNet-B0 notebook](model_experiments/efficientnet-b0-aq.ipynb) produces a different model.
+
+With the server running, select **Choose File**, pick a de-identified PNG or JPEG and select **Upload & Analyze**. Explanation maps can take several minutes on CPU. Once the analysis finishes, inspect the dashboard and download the PDF report.
 
 ---
 
-## 🔁 Reproducibility
+## Reproducing the training experiments
 
-The project maintains separate research and application implementations to support reproducibility.
+Both notebooks use KaggleHub to load `bhuvankumarapatri/brain-tumor` with `Training/` and `Testing/` directories. Run them in a separate Kaggle notebook environment with dataset access and a GPU for training. The final export cells use `/kaggle/working`.
 
-### EfficientNet-B0 Research
+- [EfficientNet-B0](model_experiments/efficientnet-b0-aq.ipynb) includes the `efficientnet-pytorch` installation cell and saves `final_effnet_aq.pth`.
+- [ConvNeXt-Tiny](model_experiments/convnext-aq.ipynb) saves `final_convnext_aq.pth`. Copy that file to the local app's `model/` folder to use your trained weights.
 
-Open:
-
-```text
-model_experiments/efficientnet-b0-ao.ipynb
-```
-
-This notebook contains the EfficientNet-B0 training and Aquila-based optimization implementation.
-
-### ConvNeXt-Tiny Research
-
-Open:
-
-```text
-model_experiments/convnext-ao.ipynb
-```
-
-This notebook contains the ConvNeXt training and optimization implementation associated with the inference model.
-
-### Flask Application
-
-Run:
-
-```bash
-python app1.py
-```
-
-The application performs inference using the trained ConvNeXt model without requiring EfficientNet-B0 training.
+The reported scores belong to the saved experimental runs. Retraining can produce different results.
 
 ---
 
